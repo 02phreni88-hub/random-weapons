@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>魔剣自動生成</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e6e4de,#131513);--panel:light-dark(#fbfaf7,#1c1f1c);--ink:light-dark(#1d1f1c,#e7e5dd);
+--sub:light-dark(#686a63,#9a9c94);--line:light-dark(#d3d0c7,#2f332f);--acc:light-dark(#2c6b5e,#79bba9);
+--accbg:light-dark(#dcebe6,#1f3631);--inner:light-dark(#ffffff,#232723);
+--bad:light-dark(#b23a2a,#ef8a78);--hl:light-dark(#fff1b8,#4a4218)}
+:root[data-ui=light]{color-scheme:light!important}:root[data-ui=dark]{color-scheme:dark!important}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:6px 12px;min-height:36px}
+button:hover:not(:disabled){border-color:var(--acc)}
+button.pri{background:var(--acc);color:var(--panel);border-color:var(--acc)}
+button.armed{background:var(--bad);color:#fff;border-color:var(--bad)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,textarea{border:1px solid var(--line);background:var(--inner);border-radius:6px;padding:6px 9px;min-height:36px;font-size:16px}
+textarea{width:100%;resize:vertical}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;flex:1}
+main{max-width:820px;margin:0 auto;padding:12px}
+.p{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.p>h2{font-size:14px;margin:0;padding:8px 12px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;color:var(--sub)}
+.p>h2 b{color:var(--ink);font-size:15px}
+.pb{padding:10px 12px}
+.frm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 8px;align-items:center;margin-bottom:8px}
+.frm label{font-size:13px;color:var(--sub)}
+.empty{color:var(--sub);font-size:14px}
+.sub{font-size:13px;color:var(--sub);margin:12px 0 4px}
+.lockbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.sw{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:var(--inner)}
+.sw .swh{display:flex;gap:8px;align-items:center;margin-bottom:4px}
+.sw .swh b{flex:1;font-size:16px}
+.sw .swh button{min-height:28px;padding:0 9px;font-size:13px}
+.sw.draft{border:2px solid var(--acc);margin-top:10px}
+.nmrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}
+.nml{font-size:12px;color:var(--sub);width:100%}
+.nmrow input{flex:1 1 7em;min-height:32px;padding:2px 8px}
+.nmrow button{min-height:32px;padding:2px 10px;font-size:14px}
+.chip{border-radius:16px!important}.chip.on{background:var(--accbg);border-color:var(--acc)}
+/* 本文の記法 */
+.body{font-size:15.5px}
+.body.hasmc{padding-right:11em}
+.ln{padding:1px 4px;border-radius:4px;min-height:1.6em}
+.ln[data-n]{padding-left:6px;border-left:3px solid var(--line)}
+.body .h1{font-size:19px;font-weight:700;line-height:1.35;border-bottom:2px solid var(--acc);margin:14px 0 6px;padding:0 4px 2px}
+.body .h2{font-size:17px;font-weight:700;line-height:1.4;margin:12px 0 4px;padding-left:8px;border-left:4px solid var(--acc)}
+.body .h3{font-size:15.5px;font-weight:700;margin:10px 0 2px;padding:0 4px;color:var(--acc)}
+.body>:first-child{margin-top:0}
+.note{background:var(--accbg);border-radius:6px;padding:8px 12px;margin:6px 0;font-size:14.5px}
+.mc{float:right;clear:right;width:10em;margin-right:-11em;font-size:12.5px;font-weight:400;line-height:1.45;color:var(--sub);border-left:2px solid var(--line);padding-left:6px}
+.tw{overflow-x:auto;margin:6px 0}
+table.mt{border-collapse:collapse;font-size:14px}
+table.mt th,table.mt td{border:1px solid var(--line);padding:3px 9px;text-align:left;vertical-align:top}
+table.mt th{background:var(--bg)}
+details.fold{border:1px solid var(--line);border-radius:6px;margin:6px 0;padding:0 10px}
+details.fold>summary{cursor:pointer;padding:6px 0;font-weight:700}
+.fb{padding-bottom:8px}
+.body hr{border:0;border-top:1px solid var(--sub);margin:10px 0}
+.body a{color:var(--acc)}
+#modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;place-items:center;padding:16px;z-index:9}
+#modal.on{display:grid}
+#modal .box{background:var(--panel);border-radius:12px;padding:16px;width:min(720px,100%);max-height:90vh;overflow:auto}
+#modal h3{margin:0 0 8px}
+#modal textarea{min-height:260px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.warn{color:var(--bad);font-size:13px}
+@media(max-width:700px){.body.hasmc{padding-right:0}.mc{float:none;display:block;width:auto;margin:2px 0 2px 1em}}
+</style>
+</head>
+<body>
+<header>
+ <h1>魔剣自動生成</h1>
+ <button data-act="export">書き出し</button>
+ <button data-act="import">読み込み</button>
+ <button data-act="theme" id="b-theme">表示：自動</button>
+</header>
+<main>
+ <section class="p">
+  <h2><b>自動生成</b></h2>
+  <div class="pb">
+   <div class="nmrow" id="sw-pat" role="group" aria-label="特徴の振り方"></div>
+   <button class="pri" data-act="sw-gen">自動生成</button>
+   <div id="sw-draft"></div>
+  </div>
+ </section>
+ <section class="p">
+  <h2><b>手入力で保存</b></h2>
+  <div class="pb">
+   <div class="frm"><label for="sw-name">名称</label><input id="sw-name"></div>
+   <textarea id="sw-body" rows="4" aria-label="魔剣の内容" placeholder="能力や由来（**太字**・|表|・::注釈:: などの記法が使えます）"></textarea>
+   <div class="lockbar"><button class="pri" data-act="sw-add">保存</button></div>
+  </div>
+ </section>
+ <section class="p">
+  <h2><b>保存した魔剣</b><span id="sw-cnt"></span></h2>
+  <div class="pb"><div id="sw-list"></div></div>
+ </section>
+</main>
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const half=s=>String(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+const COLORS={red:['#c0392b','#ff7d6e'],blue:['#1f5fbf','#86b4ff'],green:['#2e7d32','#86d486'],orange:['#cc5500','#ffa65c'],purple:['#7b3fa0','#cfa2f2'],gray:['#6b6b6b','#ababab'],grey:['#6b6b6b','#ababab'],yellow:['#9a7400','#f2d04b'],teal:['#00796b','#62d3c4'],pink:['#c2185b','#ff8fbd'],brown:['#795548','#cba08a'],navy:['#1a2a6c','#93a6ff'],black:['#111111','#f0f0f0']};
+
+/* ---------- 記法の描画（ディクショナリーへのリンクは無し） ---------- */
+const INL=/(\*\*(.+?)\*\*|__(.+?)__|\{([a-zA-Z]+|#[0-9a-fA-F]{3,8}):([^{}]*?)\}|<<(.+?)>>|https:\/\/[^\s<>"'　\]］|]+)/g;
+function inline(s){
+ let out='',last=0,m;const re=new RegExp(INL.source,'g');
+ while((m=re.exec(s))){
+  out+=esc(s.slice(last,m.index));last=re.lastIndex;const t=m[0];
+  if(m[2]!==undefined)out+=`<strong>${inline(m[2])}</strong>`;
+  else if(m[3]!==undefined)out+=`<u>${inline(m[3])}</u>`;
+  else if(m[4]!==undefined){const c=m[4];let st='';
+   if(c[0]==='#')st='color:'+c;else{const p=COLORS[c.toLowerCase()];if(p)st=`color:light-dark(${p[0]},${p[1]})`}
+   out+=st?`<span style="${st}">${inline(m[5])}</span>`:esc(t)}
+  else if(m[6]!==undefined)out+=`<span class="mc">${inline(m[6])}</span>`;
+  else out+=`<a href="${esc(t)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+ }
+ return out+esc(s.slice(last));
+}
+function tableHTML(rows){
+ return '<div class="tw"><table class="mt">'+rows.map(r=>{let s=r.trim().replace(/^\|/,'');if(s.endsWith('|'))s=s.slice(0,-1);
+  let h='',span=1;for(const c of s.split('|')){if(c.trim()==='>'){span++;continue}const th=c.startsWith('~'),tag=th?'th':'td';
+   h+=`<${tag}${span>1?` colspan="${span}"`:''}>${inline(th?c.slice(1):c)}</${tag}>`;span=1}
+  return `<tr>${h}</tr>`}).join('')+'</table></div>';
+}
+function bodyHTML(text){
+ const L=String(text||'').replace(/\r/g,'').split('\n');let o='',depth=0,i=0,m;
+ while(i<L.length){const l=L[i];
+  if((m=l.match(/^\s*[\[［]>[\]］](.*)$/))){o+=`<details class="fold"><summary>${inline(m[1].trim()||'詳細')}</summary><div class="fb">`;depth++;i++;continue}
+  if(/^\s*[\[［]-{3,}[\]］]\s*$/.test(l)){if(depth){o+='</div></details>';depth--}i++;continue}
+  if(/^\s*-{4,}\s*$/.test(l)){o+='<hr>';i++;continue}
+  if((m=l.match(/^\s*###(.+?)###\s*$/))){o+=`<div class="h3">${inline(m[1])}</div>`;i++;continue}
+  if((m=l.match(/^\s*##(.+?)##\s*$/))){o+=`<div class="h2">${inline(m[1])}</div>`;i++;continue}
+  if((m=l.match(/^\s*#(.+?)#\s*$/))){o+=`<div class="h1">${inline(m[1])}</div>`;i++;continue}
+  if(/^\s*::/.test(l)){const first=l.replace(/^\s*::/,'');let buf;
+   if(first.trim().length&&/::\s*$/.test(first)){buf=[first.replace(/::\s*$/,'')];i++}
+   else{buf=[first];i++;while(i<L.length){if(/::\s*$/.test(L[i])){buf.push(L[i].replace(/::\s*$/,''));i++;break}buf.push(L[i]);i++}}
+   while(buf.length&&!buf[0].trim())buf.shift();while(buf.length&&!buf[buf.length-1].trim())buf.pop();
+   o+=`<div class="note">${buf.map(inline).join('<br>')}</div>`;continue}
+  if(/^\s*\|/.test(l)){const rows=[];while(i<L.length&&/^\s*\|/.test(L[i]))rows.push(L[i++]);o+=tableHTML(rows);continue}
+  o+=`<div class="ln">${inline(l)||'&nbsp;'}</div>`;i++;
+ }
+ return o+'</div></details>'.repeat(depth);
+}
+const bodyBox=text=>`<div class="body${/<<.+?>>/.test(text||'')?' hasmc':''}">${bodyHTML(text)}</div>`;
+
+/* ---------- 魔剣自動生成（元ファイルの生成ロジックそのまま） ---------- */
+const MK=(()=>{
+const R=n=>1+Math.floor(Math.random()*n),D=n=>{let s=0;for(let i=0;i<n;i++)s+=R(6);return s},pick=a=>a[Math.floor(Math.random()*a.length)];
+const XBOW=['クロスボウ','ボルト','クォレル'],GUNW=['シューター','キャノン','ブラスター'];
+const CAT={
+ 'ソード':{p:'A',pw:0,hit:0,C:10,n:['刃','鞘あり'],f:['小型','中型','大型','特大'],w:['ブレイド','ソード','エッジ','ブランド']},
+ 'アックス':{p:'A',pw:5,hit:0,C:11,n:['刃'],f:['小型','中型','大型','振突'],w:['アックス','クリーヴァー','サイス','ハルバード']},
+ 'スピア':{p:'A',pw:5,hit:-1,C:10,n:['刃'],f:['小型','中型','大型','騎乗'],w:['スピア','ランス','ピアス','スティンガー']},
+ 'メイス':{p:'A',pw:5,hit:1,C:12,n:['打'],f:['小型','中型','大型','特大'],w:['メイス','モール','スマッシャー','グラインダー']},
+ 'スタッフ':{p:'A',pw:0,hit:0,C:12,n:['打','防護点+1'],f:['小型（杖）','中型（杖）'],w:['ロッド','スタッフ','レリック','シジル']},
+ 'フレイル':{p:'A',pw:5,hit:-1,C:10,n:['打'],f:['小型','中型','大型'],w:['フレイル','チェイン','スターズ','マッシャー']},
+ 'ウォーハンマー':{p:'A',pw:5,hit:-1,C:10,n:['刃／打'],f:['小型','中型','大型','特大'],w:['ハンマー','マトック','クラッシャー','ピック']},
+ '格闘（拳）':{p:'A',pw:0,hit:1,C:12,n:['打'],f:['小型','中型（拳）','掌打'],w:['ガントレット','フィスト','ナックル']},
+ '格闘（蹴）':{p:'A',pw:5,hit:-1,C:11,n:['打'],f:['小型（蹴）','中型（蹴）','大型（蹴）'],w:['ブーツ','アームズ','キッカー']},
+ '投擲':{p:'B',pw:5,hit:0,C:10,n:['打'],f:['小型（投）','中型（投）','大型（投）'],r:'1（10m）',w:['スロワー','チャクラム','ダート']},
+ 'ボウ':{p:'B',pw:0,hit:0,C:10,n:['刃'],f:['小型（ボウ）','中型（ボウ）','大型（ボウ）'],r:'2（30m）',w:['ボウ','ストリング','アロー']},
+ 'クロスボウ（小）':{p:'C',pw:5,hit:0,C:10,n:['刃'],f:['小型（クロス）','中型（クロス）'],r:'2（30m）',ad:0,w:XBOW},
+ 'クロスボウ（大）':{p:'C',pw:5,hit:0,C:10,n:['刃'],f:['中型（クロス）','大型（クロス）'],r:'2（30m）',ad:2,w:XBOW},
+ 'ガン（1H）':{p:'D',hit:0,C:10,n:['鞘あり'],f:['ガン（小型）','ガン（中型）'],r:'1（10m）',u:'1H',w:GUNW},
+ 'ガン（2H）':{p:'D',hit:0,C:10,n:[],f:['ガン（中型）','ガン（大型）'],r:'2（30m）',u:'2H',w:GUNW}};
+const GEN_A=[...new Set(['ブレイカー','フォール','イーター','シャドウ','ブリンガー','ストライカー','ウィーバー','ディバイダー','カタリスト','ギア','リーパー','エンド','ソーン','クレスト','テスタメント','ウェポン','ベイン','シーカー','コア','レイヴ','バスター','バンカー','デヴァウラー','アンカー','レムナント','ヴォイス','オベリスク','レクイエム','アヴェンジャー','ワルツ','アンセム','アリア','アクシス','フェイズ','ロアー','ワード','デファイラー','ノヴァ','グレイス','トリック','クラウン','フィースト','ゲイズ','ドロップ','エンブレム','クロス','キューブ','スフィア','グルーム','デザイア'])];
+const FORM={'小型':[['1H'],1,0],'中型':[['1H両','2H'],2,6],'大型':[['2H'],2,12],'小型（杖）':[['2H'],1,0],'中型（杖）':[['2H'],1,6],'中型（拳）':[['1H'],1,6],
+ '小型（蹴）':[['1H#'],1,0],'中型（蹴）':[['1H#'],1,6],'大型（蹴）':[['1H#'],2,6],'小型（ボウ）':[['2H'],1,0],'中型（ボウ）':[['2H'],2,3],'大型（ボウ）':[['2H'],2,12],
+ '小型（投）':[['1H投'],1,0],'中型（投）':[['1H投'],1,3],'大型（投）':[['2H投'],2,3],'小型（クロス）':[['2H'],1,0],'中型（クロス）':[['2H'],1,6],'大型（クロス）':[['2H'],2,12],
+ 'ガン（小型）':[null,1,0],'ガン（中型）':[null,1,3],'ガン（大型）':[null,1,6],'特大':[['2H'],3,15],'騎乗':[['1H','1H騎'],2,12],'振突':[['2H突','2H振'],2,12],'掌打':[['1H拳'],1,0]};
+const LOAD={'ガン（小型）':2,'ガン（中型）':3,'ガン（大型）':4};
+const USE={'2H':[10,0],'2H振':[10,0],'2H投':[10,0],'2H突':[5,-1],'1H騎':[10,0]};
+const RANKPW={B:0,A:5,S:10,SS:15},RANKAD={B:0,A:1,S:2,SS:3},RANKPRICE={B:2000,A:5000,S:10000,SS:20000};
+const ELEM5=['炎','水氷','風','土','雷'],ELEM12=['炎','水氷','風','土','雷','純エネルギー','衝撃','断空','毒','病気','呪い','精神効果'];
+const ELW={'炎':['フレイム','エンバー','ブレイジング','ファイア'],'水氷':['アクア','レイン','フロスト','スノウ'],'風':['ゲイル','ストーム','ウィンド','ボルテクス'],'土':['アース','クレイ','グラウンド','デューン'],
+ '雷':['ブリッツ','サンダー','エレクトロ','プラズマ'],'純エネルギー':['ルミナス','プリズム','エーテル','グリッター'],'衝撃':['インパクト','クエイク','ブロウ','ブレイク'],'断空':['ヴォイド','シアー','ハッシュ','ホロウ'],
+ '毒':['ポイズン','トキシック','ヴェノム','コラプト'],'病気':['プレイグ','ロトン','シック','ミアズマ'],'呪い':['ヘクス','カース','イビル','シニスター'],'精神効果':['サイコ','テラー','ファントム','インサニティ']};
+const ATK=['レイジング','フュリオス','フェイタル','ドレッド','マイティ'],GUARD=['スペルガード','バリア','レジスト'],MAG=['インヴォーク','キャスティング'];
+const ENH=[['追加ダメージ+1',ATK],['C値-1',ATK],['命中力+1',['エイミング','フォーカス','シグナル']],['威力+5',ATK],['必筋-5',['フェザー','ウィングド','ライト']],
+ ['スレイヤー+2',['スレイヤーズ','ハンティング','クルーエル']],['防護点+1',['アーマード','フォート','シールド']],['回避力+1',['アヴォイド','グレイズ','アジリティ']],
+ ['被魔法ダメージ-1',GUARD],['被属性ダメージ-2',GUARD],['最大HP+5',['ヴァイタル','レジリエント']],['魔法ダメージ+1',MAG],['魔法行使+1',MAG],['最大MP+5',['サージング','アキュムレイト']]];
+const SLAY=['蛮族','人族','動物','幻獣','アンデッド','魔法生物','魔動機','妖精','魔神'];
+const SPELL={A:[['ライト',5],['エネルギー・ボルト',3],['センス・エネミィ',3],['スパーク',3],['ファナティシズム',3],['レイジング・アース',3]],
+ B:[['ライトニング',2],['トランスレイト',5],['レビテーション',2],['ディスガイズ',5],['アース・シールド',3],['カウンター・センス',3]],
+ C:[['アナライズ・エンチャントメント',2],['ブリンク',2],['テレキネシス',3],['ドレイン・タッチ',2],['クリメイション',2],['バインド・オペレーション',2]]};
+const SPELLPOW={B:9,A:10,S:11,SS:13};
+const R3={B:'Ⅰ',A:'Ⅰ',S:'Ⅱ',SS:'Ⅲ'},R2={B:'Ⅰ',A:'Ⅰ',S:'Ⅱ',SS:'Ⅱ'};
+const SKILL=[r=>'全力攻撃'+R3[r],r=>'牽制攻撃'+R3[r],r=>'囮攻撃'+R2[r],r=>'挑発攻撃'+R2[r],()=>'魔力撃',()=>'マルチアクション',
+ r=>r==='B'?'魔法拡大／数':'魔法拡大すべて',r=>r==='B'?'魔法拡大／時間':'魔法拡大すべて',r=>r==='B'?'魔法拡大／威力確実化':'魔法拡大すべて',
+ r=>'バイオレントキャスト'+R2[r],r=>'クリティカルキャスト'+R2[r],r=>r==='B'?'魔法収束':'魔法制御'];
+const GEN_B=[...new Set(['カラミティ','エクリプス','フォールン','ルイン','ダムド','ソウル','クリスタル','アストラル','クレセント','エンシェント','アーケイン','リーサル','ロスト','パラドクス','プライマル','ドゥーム','アセンダント','グロリアス','ラディアント','マーシレス','サヴェージ','シャッタード','クリムゾン','ルビー','バーミリオン','コバルト','アズール','サファイア','エメラルド','ジェイド','ビリジアン','アンバー','ゴールド','シャルトルーズ','ブラック','オニキス','エボニー','ホワイト','プラチナム','アイボリー','バイオレット','アメジスト','アイリス','グロテスク','グリーフ','ヘイトリッド','ヴァニティ','レゾナンス','マキナ','ダスク','ヘイズ','エフェメラル','アーク','ローズ','ラメント','クリプト','アルファ','オメガ','ラスト','ハウリング','タイラント','デモニック','ニンブル','マリシャス','ルイナス','タイムレス','ラスティ','ツイステッド','フラジール','セラフィック','ソリッド','ロイヤル','ワイズ','ネビュラ','ファンタズマ','バニシング','アポカリプス','マリグナント','アノマリー'])];
+const STATS=['器用度','敏捷度','筋力','生命力','知力','精神力'];
+const RECV={B:2,A:3,S:4,SS:6},MPX={B:1,A:2,S:3,SS:5};
+// 特徴B：[名称, 説明(rank,gun)=>string]
+const FB=[
+ [['自動帰還','手元にない場合、補助動作で呼び戻せる'],['技巧強化+1','技巧判定パッケージ+1'],['運動強化+1','運動判定パッケージ+1'],['観察強化+1','観察判定パッケージ+1'],['知識強化+1','知識判定パッケージ+1'],['穢れの力','任意の行為判定に「+穢れ点」のボーナス修正を得る／1日2回まで']],
+ [['能力増強+12',()=>pick(STATS)+'+12'],['浮遊落下','落下ダメージを無効化する'],['移動力強化','制限移動+1、通常移動+3、全力移動+9'],['転倒軽減','転倒ペナルティを-1に軽減'],['武器巨大化',(r,g)=>g?'補助動作で必筋+10、【バレット】系の威力+10':'補助動作で必筋+10、威力+10'],['盾なる魔剣','防護点+1、魔剣を盾として扱うことができ《防具習熟：盾》の追加防護点を得られる']],
+ [['魔力+1',''],['魔法C値-1',''],['魔物知識+2',''],['先制力+2',''],[r=>'被回復+'+RECV[r],r=>'回復効果による回復量+'+RECV[r]],['抵抗力+1','生命抵抗力、精神抵抗力+1']],
+ [['危機回避','回避力判定で、振った後に1dだけ振りなおせる／1戦闘に1回'],['誤射防止','補助動作で《ターゲッティング》を得る／1日に1回'],['戦場把握','補助動作で《鷹の目》を得る（要ターゲッティング）／1日に1回'],['マナ吸収','魔法ダメージを受けるたびにMPを3点回復する'],['生気吸収','魔剣の攻撃でダメージを与えるたびにHPを2点回復する'],['魔導即応','補助動作で《魔法拡大／〇〇》のうち一つを一時的に使用できる／1戦闘に1回']],
+ [['回復クリティカル','自身が行うHPを回復する魔法がクリティカルするようになる'],['MP補填',r=>'手番終了時にMPを'+MPX[r]+'点回復する'],['風歩み','足場が悪い効果を完全に無効化する'],['命中補正','命中力判定で、振った後に1dだけ振りなおせる／1戦闘に1回'],['自動通訳','未知の会話言語を自動で通訳してくれる'],['危険察知','危険感知、罠回避、異常感知判定に+2']],
+ [['守護障壁','適用ダメージ-5／1戦闘に3回まで'],['追撃の魔力',(r,g)=>'威力表決定の出目が1ゾロの時、'+(g?'【バレット】系の威力':'「威力」')+'のみ（クリティカルなし）の魔法ダメージを与える／1戦闘に1回まで'],['断頭剣',(r,g)=>'クリティカルするたびに'+(g?'【バレット】系の威力':'威力')+'+3して振り足す（r3）'],['魔剣の知覚','「知覚：魔法」を得る'],['鎧喰らい','命中すると対象の防護点を2点減少させる／1体につき3回まで'],['命を啜る',(r,g)=>'自身のHPを10点まで減少させ、その値だけ'+(g?'【バレット】系の威力':'威力')+'が高まる／1戦闘に3回まで']]];
+const FBPRICE=[6000,10000,10000,20000,20000,20000];
+const val=(x,r,g)=>typeof x==='function'?x(r,g):x;
+const sgn=n=>(n>=0?'+':'')+n;
+
+// ---- 日本語ネーム（カタカナネームとは完全に別） ----
+const JA_A={'ソード':['魔剣','妖刀'],'アックス':['戦斧','大鎌'],'スピア':['魔槍','大鉾'],'メイス':['戦棍','鎚鉾'],'フレイル':['鎖棍','鉄球'],'ウォーハンマー':['戦鎚','魔鎚'],'スタッフ':['魔杖','錫杖'],
+ '格闘（拳）':['魔拳','魔爪'],'格闘（蹴）':['戦靴','脚甲'],'投擲':['飛刃','投輪'],'ボウ':['長弓','魔弓'],'クロスボウ（小）':['魔弩','機弓'],'クロスボウ（大）':['魔弩','機弓'],'ガン（1H）':['魔弾','魔銃'],'ガン（2H）':['魔弾','魔銃']};
+const ELJ={'炎':['紅蓮の','劫火の','煉獄の','烈火の'],'水氷':['雪華の','氷獄の','波涛の','奔流の'],'風':['烈風の','青嵐の','疾風の','荒涼の'],'土':['大地の','岩塊の','砂塵の','泥濘の'],'雷':['轟雷の','紫電の','霹靂の','稲妻の'],
+ '純エネルギー':['極光の','星輝の','光芒の','瑞光の'],'衝撃':['震撃の','破砕の','鳴動の','打擲の'],'断空':['裂空の','断界の','斬鉄の','開闢の'],'毒':['邪毒の','腐敗の','瘴気の','硫酸の'],'病気':['病魔の','宿痾の','災患の','喘鳴の'],
+ '呪い':['呪怨の','呪詛の','悪意の','怨嗟の'],'精神効果':['幻惑の','狂乱の','恐怖の','忘失の']};
+const ENHJ={'追加ダメージ+1':['剛力の','猛威の','強撃の'],'C値-1':['会心の','必殺の','致命の'],'威力+5':['破壊の','憤怒の','豪傑の'],'命中力+1':['精緻の','明瞭な','心眼の'],'必筋-5':['翅翼の','軽妙の','羽飾の'],
+ 'スレイヤー+2':['討滅の','天敵の','屠殺の'],'防護点+1':['堅牢の','鉄壁の','金剛の'],'回避力+1':['脱兎の','神速の','残影の'],'被魔法ダメージ-1':['魔壁の','抗魔の','結界の'],'被属性ダメージ-2':['加護の','調和の','不撓の'],
+ '最大HP+5':['活力の','一命の','生命の'],'魔法ダメージ+1':['魔光の','法力の','妖術の'],'魔法行使+1':['叡智の','真理の','神秘の'],'最大MP+5':['源泉の','秘奥の','魔脈の']};
+const SPJ={'ライト':'光明の','エネルギー・ボルト':'光矢の','センス・エネミィ':'察敵の','スパーク':'電光の','ファナティシズム':'奮起の','レイジング・アース':'噴地の','ライトニング':'稲妻の','トランスレイト':'翻訳の',
+ 'レビテーション':'浮揚の','ディスガイズ':'変装の','アース・シールド':'地防の','カウンター・センス':'魔感の','アナライズ・エンチャントメント':'解魔の','ブリンク':'幻身の','テレキネシス':'念動の','ドレイン・タッチ':'奪取の','クリメイション':'掃炎の','バインド・オペレーション':'停滞の'};
+// 特徴B（FBと同じ並び：グループ1〜6 × 2つ目の出目1〜6）
+const FBJ=[['帰還の','妙技の','軽業の','慧眼の','賢哲の','蝕穢の'],['覚醒の','羽衣の','飛脚の','不倒の','巨撃の','剛盾の'],['増魔の','魔閃の','識魔の','先駆の','亢進の','強壮の'],['不屈の','狙点の','天眼の','吸魔の','喰命の','魔達の'],['聖寵の','湧魔の','風渡の','天命の','言霊の','予兆の'],['聖域の','魔響の','断罪の','霊知の','鎧喰の','血契の']];
+const GEN_JB=[...new Set(['深紅の','朱天の','群青の','瑠璃の','残響の','翠玉の','碧緑の','純白の','白銀の','憐憫の','暗黒の','黒曜の','琥珀の','黄昏の','仮初の','虹彩の','透明の','水晶の','瑪瑙の','虚飾の','冥鉄の','黒鉄の','緋金の','蒼銀の','因果の','黎明の','暁光の','薄明の','宵闇の','絶望の','月食の','白夜の','流星の','星屑の','希望の','残照の','混沌の','神明の','聖痕の','暴虐の','冒涜の','背徳の','葬送の','祭祀の','蹂躙の','偶像の','生贄の','災厄の','凶兆の','異形の','虚無の','妄執の','悪逆の','異端の','魔胎の','英雄の','覇者の','賢者の','勇者の','告罪の','威光の','凱旋の','栄光の','戦鬼の','絢爛の','反逆の','支配の','隷属の','永遠の','罪華の','無窮の','刹那の','泡沫の','矛盾の','惨劇の','境界の','秩序の','狭間の','流転の','浄罪の','無垢の','渇望の','渇愛の','尊厳の','拷罰の','宿命の','悪徳の','混濁の','刻命の','苦悶の','虚月の','歪曲の','罪冠の','蓋世の','罪悪の'])];
+// 特殊二つ名（特徴を3つ振ったとき、名前の頭に付ける。カタカナ・日本語の両方で使う）
+const EPI=[...new Set(['麗しき','狂おしき','悍ましき','忌まわしき','仄暗き','昏き','卑しき','儚き','罪深き','禍々しき','勇ましき','虚しき','忘れられし','失われし','澱みし','成れ果てし','赦されし','見放されし','滅びし','祀られし','紡がれし','虐げられし','蝕まれし','別たれし','名もなき','主なき','寄る辺なき','底知れぬ','赦されぬ','語られぬ','望まれぬ','絶えざる','相容れぬ','別たれぬ','形なき','心なき','清らかなる','崇高なる','永遠なる','不滅なる','歪なる','冷厳なる','静謐なる','不浄なる','不吉なる','遥かなる','高潔なる','無垢なる','朽ち果てた','遺された','血塗られた','欠けた','色褪せた','焼け焦げた','暗澹たる','燦然たる','朽ちたる','飢えたる','沈みたる','凄惨たる','微睡む','夢見る','滅びゆく','融けゆく','狂える','蠢く','揺蕩う','息吹く','絶えゆく','満ちゆく','堕ちた','腐りゆく','溢るる','荒ぶる','甘く疼く','燻る','脈打つ','翳りゆく','胡乱な','奇矯な','不条理な','希薄な','悪辣な','破綻せし','縋りつく','縺れる','賢しき','透き通る','無邪気な','継ぎ接ぐ'])];
+
+const APRICE={加工:1000,属性武器:3000,強化:5000,魔法付与:10000,特技付与:10000};
+function rollA(gun,rank){
+ const t=R(100),kind=t<=20?'加工':t<=40?'属性武器':t<=80?'強化':t<=95?'魔法付与':'特技付与';
+ const a={kind,text:'',words:[],jw:[],eff:null,silver:false};
+ if(kind==='加工'){const k=pick(['魔法の武器+2','妖精の武器','銀の武器','イグニダイト加工']);
+  if(k==='魔法の武器+2'){a.eff='hitadd';a.text=k;a.words=['フォージド','エンハンスド']}
+  else if(k==='妖精の武器'){const e=pick(ELEM5);a.text='妖精の武器（'+e+'属性）';a.words=['フェアリー','スピリット'];a.jw=ELJ[e]}
+  else if(k==='銀の武器'){a.silver=true;a.text=k;a.words=['シルバー']}
+  else{a.eff='igni';a.text=k;a.words=['イグニダイト']}}
+ else if(kind==='属性武器'){const e=pick(ELEM12),X={B:2,A:3,S:3,SS:4}[rank],Y={B:2,A:3,S:2,SS:3}[rank];a.text=`属性武器（${e}）+${X}／消費MP：${Y}`;a.words=ELW[e];a.jw=ELJ[e]}
+ else if(kind==='強化'){const [k,w]=pick(ENH);a.words=w;a.text=k;a.jw=ENHJ[k]||[];
+  const EF={'追加ダメージ+1':'add','C値-1':'crit','命中力+1':'hit','威力+5':'pw5','必筋-5':'sk'};a.eff=EF[k]||null;
+  if(k==='威力+5'&&gun)a.text='追加ダメージ+1（威力+5のガン版）';
+  else if(k==='スレイヤー+2')a.text='スレイヤー+2（'+pick(SLAY)+'）';
+  else if(k==='被属性ダメージ-2')a.text='被属性ダメージ-2（'+pick(ELEM12)+'）'}
+ else if(kind==='魔法付与'){const u=R(100),tb=u<=50?'A':u<=90?'B':'C',[sp,n]=pick(SPELL[tb]);a.text=`【${sp}】／${n}回／魔力：レベル+${SPELLPOW[rank]}`;a.words=['グリモア','ルーン','ウォーロック'];a.jw=SPJ[sp]?[SPJ[sp]]:[]}
+ else{a.text='《'+(R(2)===1?pick(SKILL.slice(0,6)):pick(SKILL.slice(6)))(rank)+'》';a.words=['マスタリー','アーツ','ブレイブ']}
+ return a;
+}
+function rollB(gun,rank){
+ const g=R(6)-1,i=R(6)-1,[bn,bd]=FB[g][i],nm=val(bn,rank,gun),ds=val(bd,rank,gun);
+ return {g,i,jw:[FBJ[g][i]],text:nm==='能力増強+12'?'能力増強（'+ds+'）':nm+(ds?'（'+ds+'）':'')};
+}
+// 同じ側の特徴が重ならないように振る（except番目は自分なので比べない）
+function rollDistinct(w,side,except){const gun=w.pattern==='D',L=side==='A'?w.A:w.B,has=L.filter((_,j)=>j!==except).map(x=>x.text);
+ let x;for(let i=0;i<40;i++){x=side==='A'?rollA(gun,w.rank):rollB(gun,w.rank);if(!has.includes(x.text))break}return x}
+function finalize(w){
+ const c=CAT[w.cat],gun=w.pattern==='D';
+ w.rows=w.base.map(r=>({...r}));
+ for(const a of w.A){const f=a.eff;w.rows.forEach(r=>{
+  if(f==='hitadd'){r.hit+=1;r.add+=1}else if(f==='igni'){if(!gun)r.pw+=w.rank==='SS'?10:5}
+  else if(f==='add')r.add+=1;else if(f==='crit')r.C-=1;else if(f==='hit')r.hit+=1;
+  else if(f==='pw5'){if(gun)r.add+=1;else r.pw+=5}else if(f==='sk')r.sk=Math.max(1,r.sk-5)})}
+ w.notes=[...c.n,...w.A.map(a=>a.text),...w.B.map(b=>b.text)];
+ w.price=500+RANKPRICE[w.rank]+w.A.reduce((s,a)=>s+APRICE[a.kind],0)+w.B.reduce((s,b)=>s+FBPRICE[b.g],0)+(w.A.some(a=>a.silver)?2500:0);
+ return w;
+}
+// 特徴を1つ振り直す
+function reroll(w,side,i){const L=side==='A'?w.A:w.B;if(!L[i])return w;L[i]=rollDistinct(w,side,i);return finalize(w)}
+// 振り方：A／B／AB／AA／AAB
+const PATS={A:[1,0],B:[0,1],AB:[1,1],AA:[2,0],AAB:[2,1]};
+function generate(pat){
+ const catName=pick(Object.keys(CAT)),c=CAT[catName],gun=c.p==='D';
+ const form=pick(c.f),[uses0,dn,dp]=FORM[form],sk0=D(dn)+dp;
+ const rr=R(6)*10+R(6),rank=rr<=12?'SS':rr<=21?'S':rr<=36?'A':'B';
+ const uses=gun?[c.u]:uses0;
+ const base=uses.map(u=>{
+  const row={use:u,sk:sk0,hit:1+c.hit,C:c.C,add:1,pw:null,rng:c.r||null,load:null};
+  if(!gun){const [ub,uc]=USE[u]||[0,0];row.pw=sk0+c.pw+(form==='特大'&&sk0>=30?5:0)+ub+RANKPW[rank];row.C+=uc}
+  if(c.p==='C')row.add+=c.ad+(form==='大型（クロス）'?1:0)+RANKAD[rank];
+  if(gun){row.load=LOAD[form]+(rank==='B'?0:1);if(rank==='S'||rank==='SS')row.hit+=1;if(rank==='SS')row.add+=2}
+  return row});
+ const [na,nb]=PATS[pat]||PATS.AB;
+ const w={name:'',cat:catName,pattern:c.p,form,rank,base,A:[],B:[],order:'BA',lang:Math.random()<.5?'ja':'kana'};
+ for(let i=0;i<na;i++)w.A.push(rollDistinct(w,'A',-1));
+ for(let i=0;i<nb;i++)w.B.push(rollDistinct(w,'B',-1));
+ finalize(w);newNames(w);
+ return w;
+}
+// 名称A＝カテゴリ由来、名称B＝特徴由来、E＝特殊二つ名（特徴3つのときだけ）
+function srcWords(w,side){
+ if(side==='E')return [];
+ if(side==='A')return (w.lang==='ja'?JA_A[w.cat]:CAT[w.cat].w)||[];
+ if(w.lang==='ja')return [...new Set([...w.A,...w.B].flatMap(t=>t.jw||[]))];
+ return [...new Set(w.A.flatMap(a=>a.words||[]))];
+}
+function genWords(w,side){if(side==='E')return EPI;if(side==='A')return w.lang==='ja'?[]:GEN_A;return w.lang==='ja'?GEN_JB:GEN_B}
+// 3候補。固有語と汎用語が両方あれば半々の確率
+function cands(w,side){
+ const src=srcWords(w,side),gen=genWords(w,side),out=[];
+ for(let i=0;i<80&&out.length<3;i++){const pool=!src.length?gen:!gen.length?src:Math.random()<.5?src:gen;if(!pool.length)break;const x=pick(pool);if(!out.includes(x))out.push(x)}
+ return out;
+}
+const hasEpi=w=>w.A.length+w.B.length>=3;
+function newNames(w){for(const sd of ['A','B','E']){if(sd==='E'&&!hasEpi(w)){w.cE=[];w.nE='';continue}w['c'+sd]=cands(w,sd);w['n'+sd]=w['c'+sd][0]||''}setName(w)}
+function setName(w){const core=w.lang==='ja'||w.order!=='AB'?(w.nB||'')+(w.nA||''):(w.nA||'')+(w.nB||'');w.name=(hasEpi(w)?w.nE||'':'')+core}
+function setLang(w,l){w.lang=l;newNames(w);return w}
+const tl=(sd,i,n)=>sd+(n>1?'①②③'[i]:'');
+function lines(w){
+ const cl=w.pattern==='D'?'〈ガン〉':'〈'+w.cat+'〉',note='備考：'+w.notes.join('、');
+ return w.rows.map(r=>{const f=[`${cl}（${w.rank}）`,`〈${w.name}〉（${r.use}）`,'必筋'+r.sk];
+  if(w.pattern==='D')f.push('装填数'+r.load);
+  f.push('命中'+sgn(r.hit));if(w.pattern!=='D')f.push('威力'+r.pw);f.push('C値'+r.C,'追加D'+sgn(r.add));
+  if(w.pattern!=='A')f.push('射程'+r.rng);f.push(note,'売却価格'+w.price.toLocaleString('ja-JP')+'G');return f.join('／')}).join('\n');
+}
+function body(w){
+ const gun=w.pattern==='D',hd=['用法','必筋',...(gun?['装填数']:[]),'命中',...(gun?[]:['威力']),'C値','追加D',...(w.pattern!=='A'?['射程']:[])];
+ const t=['|'+hd.map(x=>'~'+x).join('|')+'|',...w.rows.map(r=>'|'+[r.use,r.sk,...(gun?[r.load]:[]),sgn(r.hit),...(gun?[]:[r.pw]),r.C,sgn(r.add),...(w.pattern!=='A'?[r.rng]:[])].join('|')+'|')];
+ return [`**${w.cat}**（${w.form}）　ランク **${w.rank}**`,...t,`**備考**：${CAT[w.cat].n.join('、')||'なし'}`,...w.A.map((a,i)=>`**特徴${tl('A',i,w.A.length)}**：${a.text}`),...w.B.map((b,i)=>`**特徴${tl('B',i,w.B.length)}**：${b.text}`),`**売却価格**：${w.price.toLocaleString('ja-JP')}G`].join('\n');
+}
+return {generate,lines,body,cands,setName,reroll,setLang,hasEpi,PATS};
+})();
+
+/* ---------- 保存 ---------- */
+const KEY='mk-swords';
+let swords=[];
+try{const j=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(j))swords=j}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(swords))}catch(e){}}
+
+const ui={swDraft:null,swPat:'AB',armed:null,theme:'auto'};
+try{const p=localStorage.getItem('mk-swpat');if(['A','B','AB','AA','AAB'].includes(p))ui.swPat=p}catch(e){}
+
+/* ---------- 描画 ---------- */
+function render(){
+ $('#sw-cnt').textContent=swords.length?swords.length+'本 保存':'';
+ const dr=ui.swDraft;
+ const PATL={A:'1つ：A',B:'1つ：B',AB:'2つ：A・B',AA:'2つ：A・A',AAB:'3つ：A・A・B'};
+ $('#sw-pat').innerHTML='<span class="nml">特徴の振り方</span>'+Object.keys(MK.PATS).map(k=>`<button class="chip${ui.swPat===k?' on':''}" data-act="sw-pat" data-v="${k}" aria-pressed="${ui.swPat===k}">${PATL[k]}</button>`).join('');
+ const trBtns=(w,ref)=>['A','B'].flatMap(sd=>{const L=sd==='A'?w.A:w.B;return L.map((_,i)=>`<button data-act="tr-roll" data-v="${sd}" data-n="${i}" data-i="${ref}">特徴${L.length>1?sd+'①②③'[i]:sd}を振り直し</button>`)}).join('');
+ const nmRow=(side,label,cur,cs)=>`<div class="nmrow"><span class="nml">${label}</span>${cs.map((x,i)=>`<button class="chip${x===cur?' on':''}" data-act="nm-pick" data-v="${side}" data-i="${i}">${esc(x)}</button>`).join('')}<input data-nm="${side}" value="${esc(cur)}" aria-label="${label}"><button data-act="nm-reroll" data-v="${side}" aria-label="${label}を振り直す">🎲</button></div>`;
+ let dh='';
+ if(dr){const ja=dr.lang==='ja',epi=MK.hasEpi(dr);
+  dh=`<div class="sw draft"><div class="swh"><b id="sw-title">${esc(dr.name)}</b></div>`
+   +(epi?nmRow('E','二つ名',dr.nE,dr.cE):'')
+   +nmRow('A','名称A（カテゴリ）',dr.nA,dr.cA)+nmRow('B',dr.A.length?'名称B（特徴）':'名称B（汎用）',dr.nB,dr.cB)
+   +`<div class="nmrow">${ja?'':`<button data-act="nm-swap">前後を入れ替え（${dr.order==='AB'?'A＋B':'B＋A'}）</button>`}<button data-act="nm-reroll" data-v="${epi?'EAB':'AB'}">名前だけ振り直し</button><button data-act="nm-lang">${ja?'カタカナネームにする':'日本語ネームにする'}</button></div>`
+   +`${bodyBox(MK.body(dr))}<div class="lockbar">${trBtns(dr,'d')}</div><div class="lockbar"><button class="pri" data-act="sw-save">保存</button><button data-act="sw-gen">振り直し</button><button data-act="sw-copy-d">コピー</button><button data-act="sw-discard">破棄</button></div></div>`}
+ $('#sw-draft').innerHTML=dh;
+ $('#sw-list').innerHTML=swords.length?swords.map((w,i)=>`<div class="sw"><div class="swh"><b>${esc(w.name||'(無名の魔剣)')}</b>${w.text?`<button data-act="sw-copy" data-i="${i}">コピー</button>`:''}<button data-act="sw-del" data-i="${i}" class="${ui.armed==='sw'+i?'armed':''}">${ui.armed==='sw'+i?'もう一度押すと削除':'削除'}</button></div>${bodyBox(w.body)}${w.data?`<div class="lockbar">${trBtns(w.data,i)}</div>`:''}</div>`).join(''):'<p class="empty">まだ保存した魔剣はありません。</p>';
+}
+
+/* ---------- 操作 ---------- */
+function arm(k){ui.armed=k;setTimeout(()=>{if(ui.armed===k){ui.armed=null;render()}},3000)}
+function copyText(t,btn){
+ const done=()=>{const o=btn.textContent;btn.textContent='コピーしました';setTimeout(()=>btn.textContent=o,1500)};
+ const manual=()=>{$('#mbox').innerHTML=`<h3>コピー用テキスト</h3><textarea id="m-text" readonly></textarea><div class="mrow"><button data-act="m-close">閉じる</button></div>`;$('#m-text').value=t;$('#modal').classList.add('on');$('#m-text').select()};
+ try{navigator.clipboard.writeText(t).then(done,manual)}catch(e){manual()}
+}
+function openExport(){
+ $('#mbox').innerHTML=`<h3>書き出し</h3><p class="empty">保存した魔剣のデータです。コピーしてテキストファイルなどに保存しておくと、バックアップや別の環境への移行に使えます。</p><textarea id="m-text" readonly></textarea><div class="mrow"><button class="pri" data-act="m-copy">コピー</button><button data-act="m-close">閉じる</button></div>`;
+ $('#m-text').value=JSON.stringify({swords},null,1);$('#modal').classList.add('on');
+}
+function openImport(){
+ $('#mbox').innerHTML=`<h3>読み込み</h3><p class="empty">「書き出し」で保存したテキストを貼り付けるか、ファイルを選んでください。ランダムダンジョン運営の書き出しデータも読み込めます（全セッションの魔剣を取り込みます）。今ある魔剣に追加されます。</p><textarea id="m-text" placeholder="ここに貼り付け"></textarea><div class="mrow"><input type="file" id="m-file" accept=".json,.txt,application/json,text/plain"></div><div class="warn" id="m-err"></div><div class="mrow"><button class="pri" data-act="m-import">読み込む</button><button data-act="m-close">閉じる</button></div>`;
+ $('#modal').classList.add('on');
+}
+function doImport(){
+ let j;try{j=JSON.parse($('#m-text').value)}catch(e){$('#m-err').textContent='読み取れませんでした。書き出したテキストをそのまま貼り付けてください。';return}
+ let list=[];
+ if(Array.isArray(j))list=j;
+ else if(j&&Array.isArray(j.swords))list=j.swords;
+ else if(j&&Array.isArray(j.sessions))for(const s of j.sessions)if(s&&s.dbx&&Array.isArray(s.dbx.swords))list.push(...s.dbx.swords);
+ const have=new Set(swords.map(w=>w.id));
+ const add=list.filter(w=>w&&typeof w==='object'&&(w.name||w.body)).map(w=>({...w,id:w.id&&!have.has(w.id)?w.id:uid()}));
+ if(!add.length){$('#m-err').textContent='魔剣のデータが見つかりませんでした。';return}
+ swords=[...swords,...add];save();$('#modal').classList.remove('on');render();
+}
+function setTheme(t){ui.theme=t;if(t==='auto')delete document.documentElement.dataset.ui;else document.documentElement.dataset.ui=t;
+ $('#b-theme').textContent='表示：'+({auto:'自動',light:'ライト',dark:'ダーク'}[t]);try{localStorage.setItem('mk-theme',t)}catch(e){}}
+let savedTheme='auto';try{savedTheme=localStorage.getItem('mk-theme')||'auto'}catch(e){}
+setTheme(['auto','light','dark'].includes(savedTheme)?savedTheme:'auto');
+
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-act]');if(!a)return;
+ const act=a.dataset.act;e.preventDefault();
+ switch(act){
+  case 'sw-add':{const name=$('#sw-name').value.trim(),body=$('#sw-body').value;if(!name&&!body.trim())break;swords=[...swords,{id:uid(),name,body,created:Date.now()}];$('#sw-name').value='';$('#sw-body').value='';save();render();break}
+  case 'sw-gen':ui.swDraft=MK.generate(ui.swPat);render();break;
+  case 'sw-pat':ui.swPat=a.dataset.v;try{localStorage.setItem('mk-swpat',ui.swPat)}catch(err){}render();break;
+  case 'nm-lang':{const w=ui.swDraft;if(!w)break;MK.setLang(w,w.lang==='ja'?'kana':'ja');render();break}
+  case 'nm-pick':{const w=ui.swDraft;if(!w)break;const sd=a.dataset.v;w['n'+sd]=w['c'+sd][+a.dataset.i];MK.setName(w);render();break}
+  case 'nm-reroll':{const w=ui.swDraft;if(!w)break;for(const sd of a.dataset.v.split('')){w['c'+sd]=MK.cands(w,sd);w['n'+sd]=w['c'+sd][0]}MK.setName(w);render();break}
+  case 'nm-swap':{const w=ui.swDraft;if(!w)break;w.order=w.order==='AB'?'BA':'AB';MK.setName(w);render();break}
+  case 'tr-roll':{const sd=a.dataset.v,n=+a.dataset.n;
+   if(a.dataset.i==='d'){if(ui.swDraft){MK.reroll(ui.swDraft,sd,n);render()}break}
+   const i=+a.dataset.i,sw=swords[i];if(!sw||!sw.data)break;
+   const nd=MK.reroll(JSON.parse(JSON.stringify(sw.data)),sd,n);
+   swords=swords.map((x,j)=>j===i?{...x,data:nd,body:MK.body(nd),text:MK.lines(nd)}:x);save();render();break}
+  case 'sw-discard':ui.swDraft=null;render();break;
+  case 'sw-save':{const w=ui.swDraft;if(!w)break;swords=[...swords,{id:uid(),name:w.name,body:MK.body(w),text:MK.lines(w),created:Date.now(),data:JSON.parse(JSON.stringify(w))}];ui.swDraft=null;save();render();break}
+  case 'sw-copy-d':if(ui.swDraft)copyText(MK.lines(ui.swDraft),a);break;
+  case 'sw-copy':{const w=swords[+a.dataset.i];if(w&&w.text)copyText(w.text,a);break}
+  case 'sw-del':{const k='sw'+a.dataset.i;if(ui.armed!==k){arm(k);render();break}ui.armed=null;const w=[...swords];w.splice(+a.dataset.i,1);swords=w;save();render();break}
+  case 'theme':{const order=['auto','light','dark'];setTheme(order[(order.indexOf(ui.theme)+1)%3]);break}
+  case 'export':openExport();break;
+  case 'import':openImport();break;
+  case 'm-close':$('#modal').classList.remove('on');break;
+  case 'm-copy':{const t=$('#m-text');t.select();try{navigator.clipboard.writeText(t.value).then(()=>a.textContent='コピーしました',()=>a.textContent='テキストを選択しました。手動でコピーしてください')}catch(err){a.textContent='テキストを選択しました。手動でコピーしてください'}break}
+  case 'm-import':doImport();break;
+ }
+});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='m-file'){const f=t.files[0];if(f)f.text().then(x=>{$('#m-text').value=x})}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('on')});
+document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches('[data-nm]')||!ui.swDraft)return;
+ const w=ui.swDraft,sd=t.dataset.nm;w['n'+sd]=t.value;MK.setName(w);const T=$('#sw-title');if(T)T.textContent=w.name;
+ t.parentElement.querySelectorAll('.chip').forEach((c,i)=>c.classList.toggle('on',w['c'+sd][i]===t.value))});
+
+render();
+}
+</script>
+</body>
+</html>
